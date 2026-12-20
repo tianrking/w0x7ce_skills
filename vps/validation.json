@@ -10,7 +10,6 @@
   },
   "live_server_changed": false,
   "new_network_packages_live_install_tested": false,
-  "reference_thread": "01a145b6-57c8-7b50-8545-9fa1b9d83e5a",
   "reference_thread_messaged_or_interrupted": false,
   "boundary": "Format and isolated lifecycle verification do not establish live APT post-install behavior, all-agent discovery, or running-conversation refresh"
 }
