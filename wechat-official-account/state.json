@@ -1,8 +1,8 @@
 {
   "status": "approved",
-  "rules_sha256": "d32490f8bb4f4fe09e405b1d0f55df61ad2480b55fffc5aae5d7a615861c8746",
+  "rules_sha256": "971b3b3333c6dc7779763187f7f08bbc5f542ae5e842baca787c96124693d0af",
   "confirmation": {
-    "evidence": "使用者於 2026-12-20 審閱六項優化清單後明確指示「徹底優化 全部的做好」，確認當前版本 rules.md 用於本機與離線校驗及公開同步（不代表已完成真實帳號線上發布實測）。",
-    "recorded_at": "2026-12-20T14:50:07.779870+00:00"
+    "evidence": "使用者於 2026-12-20 明確指示補齊微信公眾號 Skill 的 Markdown 渲染器、三套內嵌主題、可選草稿箱 API（dry-run 預設）、語言覆寫說明及刷新 validation.json（不代表已完成真實公眾號線上 API 實測）。",
+    "recorded_at": "2026-12-20T14:56:43.999649+00:00"
   }
 }

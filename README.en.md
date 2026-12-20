@@ -44,7 +44,7 @@ w0x7ce_skills/
 ├── wechat-official-account/           WeChat Official Account (writing, cover, copy page & ZIP)
 ├── vps/                               New VPS initialization & dormant network tool preinstall
 ├── docs/                              Handoff guide, skill catalog, migration & verification notes
-├── tests/                             29 offline unit tests and fixtures
+├── tests/                             32 offline unit tests and fixtures
 ├── .github/workflows/verify.yml       Ubuntu / Windows CI checks
 └── .claude-plugin/marketplace.json    Claude Code Marketplace manifest
 ```
@@ -63,7 +63,7 @@ All **6 domains, 7 child skills, and 1 root maintenance entry** are currently `a
 | Xiaohongshu | [`w0x7ce-post-to-rednote`](xiaohongshu/skills/w0x7ce-post-to-rednote/SKILL.md) | **Primary** (local Chrome) | `scripts/rednote-browser.ts` (debug scripts in `scripts/archive/`) | Bun, Chrome/Edge; optional `REDNOTE_BROWSER_CHROME_PATH` | `approved` / `current` |
 | Xiaohongshu | [`w0x7ce-xhs-browserless`](xiaohongshu/skills/w0x7ce-xhs-browserless/SKILL.md) | **Fallback** (remote CDP) | Primary: `scripts/publish.ts`; Fallback: `scripts/xhs_publish.py`; Login: `xhs_login.py` | Required `XHS_WS_URL`; Python `playwright`; Bun + `playwright-core` | `approved` / `current` |
 | Tencent Docs | [`w0x7ce-post-to-tencent-docs`](tencent-docs/skills/w0x7ce-post-to-tencent-docs/SKILL.md) | Primary | `scripts/tencent-docs-browser.ts` | Bun, Chrome/Edge; optional `TENCENT_DOCS_CHROME_PATH` | `approved` / `current` |
-| WeChat Official Account | [`w0x7ce-wechat-official-account`](wechat-official-account/skills/w0x7ce-wechat-official-account/SKILL.md) | Primary | `scripts/package_article.py` | Python 3.10+ (stdlib only) | `approved` / `current` |
+| WeChat Official Account | [`w0x7ce-wechat-official-account`](wechat-official-account/skills/w0x7ce-wechat-official-account/SKILL.md) | Primary | `render_markdown.py`, `package_article.py`, optional `push_wechat_draft.py` | Python 3.10+ (stdlib only; draft API uses `WECHAT_APP_ID`/`WECHAT_APP_SECRET`) | `approved` / `current` |
 | VPS | [`vps-initialize`](vps/skills/vps-initialize/SKILL.md) | Primary | `scripts/bootstrap-vps.sh`, `preinstall-network-tools.sh` | Ubuntu/Debian + systemd (amd64/arm64) | `approved` / `current` |
 
 > **Safety note**: `tencent-docs` may create and auto-save a cloud document even without `--submit`; `--submit` only leaves the browser open and does **not** change sharing permissions. Social publishing scripts default to preview/draft mode unless `--submit` is explicitly passed. Detailed rules inside each domain are written in Traditional Chinese.
@@ -161,16 +161,24 @@ npx -y bun scripts/tencent-docs-browser.ts --title "Doc title" --content "Doc co
 npx -y bun scripts/tencent-docs-browser.ts --title "Doc title" --content "Doc content" --submit  # keep window open
 ```
 
-**WeChat Official Account (portable copy page + source ZIP):**
+**WeChat Official Account (3 built-in inline themes + portable copy page + source ZIP):**
 
 ```bash
+# Render article.md directly and package (themes: editorial / tech / minimal)
 python3 scripts/package_article.py \
   --source /path/to/article-dir \
   --cover images/cover.png \
-  --output /path/to/delivery-dir
+  --output /path/to/delivery-dir \
+  --render-md --theme editorial
+
+# Optional: dry-run draft box push (add --apply + WECHAT_APP_ID / WECHAT_APP_SECRET to call draft/add)
+python3 scripts/push_wechat_draft.py \
+  --source /path/to/article-dir \
+  --cover images/cover.png \
+  --render-md --theme editorial
 ```
 
-Includes zero-dependency lightweight consistency checks between `article.md` and `body.html` (image set, outbound URL set, and body length ratio >= 0.70), recorded in `manifest.json`. Pass `--skip-consistency-check` when a mismatch is intentional. It does **not** convert Markdown to HTML or prove full semantic parity.
+Includes zero-dependency lightweight consistency checks between `article.md` and `body.html` (image set, outbound URL set, and body length ratio >= 0.70), recorded in `manifest.json`. Pass `--skip-consistency-check` when a mismatch is intentional. See [delivery.md](wechat-official-account/skills/w0x7ce-wechat-official-account/references/delivery.md) and [draft-api.md](wechat-official-account/skills/w0x7ce-wechat-official-account/references/draft-api.md).
 
 **VPS Initialization (only when explicitly authorized for a target host):**
 
@@ -210,7 +218,7 @@ python3 scripts/finish.py --message "Describe the change" --files path/to/file1 
 
 ```sh
 python3 scripts/check.py                          # structure, frontmatter, manifests, Python AST & shared script parity
-python3 -m unittest discover -s tests -v          # 29 offline unit tests
+python3 -m unittest discover -s tests -v          # 32 offline unit tests
 python3 scripts/check_typescript.py               # requires Bun; transpiles all .ts files without running them
 bash -n vps/skills/vps-initialize/scripts/bootstrap-vps.sh
 bash -n vps/skills/vps-initialize/scripts/preinstall-network-tools.sh

@@ -55,7 +55,7 @@ w0x7ce_skills/
 │   ├── rules.md / state.json / skills-state.json / validation.json
 │   └── skills/vps-initialize/
 ├── docs/                              接手指南、Skill 目錄、遷移與驗證記錄
-├── tests/                             離線單元測試（29 項）與素材
+├── tests/                             離線單元測試（32 項）與素材
 ├── .github/workflows/verify.yml       Ubuntu / Windows CI 檢查
 └── .claude-plugin/marketplace.json    Claude Code Marketplace 定義
 ```
@@ -74,7 +74,7 @@ w0x7ce_skills/
 | 小紅書 | [`w0x7ce-post-to-rednote`](xiaohongshu/skills/w0x7ce-post-to-rednote/SKILL.md) | **主推**（本機 Chrome） | `scripts/rednote-browser.ts`（除錯腳本在 `scripts/archive/`） | Bun、Chrome/Edge；可設 `REDNOTE_BROWSER_CHROME_PATH` | `approved` / `current` |
 | 小紅書 | [`w0x7ce-xhs-browserless`](xiaohongshu/skills/w0x7ce-xhs-browserless/SKILL.md) | **備選**（遠端無頭） | 主：`scripts/publish.ts`；備：`scripts/xhs_publish.py`；登入：`xhs_login.py` | 必填 `XHS_WS_URL`；Python `playwright`；Bun + `playwright-core` | `approved` / `current` |
 | 騰訊文件 | [`w0x7ce-post-to-tencent-docs`](tencent-docs/skills/w0x7ce-post-to-tencent-docs/SKILL.md) | 主入口 | `scripts/tencent-docs-browser.ts` | Bun、Chrome/Edge；可設 `TENCENT_DOCS_CHROME_PATH` | `approved` / `current` |
-| 微信公眾號 | [`w0x7ce-wechat-official-account`](wechat-official-account/skills/w0x7ce-wechat-official-account/SKILL.md) | 主入口 | `scripts/package_article.py` | Python 3.10+（僅標準庫） | `approved` / `current` |
+| 微信公眾號 | [`w0x7ce-wechat-official-account`](wechat-official-account/skills/w0x7ce-wechat-official-account/SKILL.md) | 主入口 | `render_markdown.py`、`package_article.py`、可選 `push_wechat_draft.py` | Python 3.10+（僅標準庫；草稿 API 需 `WECHAT_APP_ID`/`WECHAT_APP_SECRET`） | `approved` / `current` |
 | VPS | [`vps-initialize`](vps/skills/vps-initialize/SKILL.md) | 主入口 | `scripts/bootstrap-vps.sh`、`preinstall-network-tools.sh` | Ubuntu/Debian + systemd（amd64/arm64） | `approved` / `current` |
 
 > **安全提醒**：`tencent-docs` 即使不傳 `--submit`，仍可能建立並寫入自動保存的雲端文件；`--submit` 僅代表保留瀏覽器視窗，不等於已調整分享權限。所有社群發布工具預設為預覽/草稿模式，明確授權才加 `--submit`。
@@ -180,16 +180,24 @@ npx -y bun scripts/tencent-docs-browser.ts --title "文件標題" --content "正
 npx -y bun scripts/tencent-docs-browser.ts --title "文件標題" --content "正文內容" --submit  # 保留視窗
 ```
 
-**微信公眾號（獨立 HTML 複製頁 + 可搬移來源 ZIP）：**
+**微信公眾號（一鍵渲染 3 套主題 + 獨立 HTML 複製頁 + 可搬移來源 ZIP）：**
 
 ```bash
+# 直接從 article.md 渲染並打包（主題：editorial / tech / minimal）
 python3 scripts/package_article.py \
   --source /path/to/article-dir \
   --cover images/cover.png \
-  --output /path/to/delivery-dir
+  --output /path/to/delivery-dir \
+  --render-md --theme editorial
+
+# 可選：離線預演推送草稿箱（加 --apply 且設 WECHAT_APP_ID / WECHAT_APP_SECRET 才實際呼叫 draft/add）
+python3 scripts/push_wechat_draft.py \
+  --source /path/to/article-dir \
+  --cover images/cover.png \
+  --render-md --theme editorial
 ```
 
-預設會執行零依賴**輕量一致性校驗**（比對 `article.md` 與 `body.html` 的圖片集合、外鏈 URL 集合與正文長度比例 ≥ 0.70），並把校驗摘要寫入 `manifest.json`。如屬刻意差異，可加 `--skip-consistency-check`。此工具不負責 Markdown 轉 HTML 或證明語意完全相同，詳見 [delivery.md](wechat-official-account/skills/w0x7ce-wechat-official-account/references/delivery.md)。
+預設會執行零依賴**輕量一致性校驗**（比對 `article.md` 與 `body.html` 的圖片集合、外鏈 URL 集合與正文長度比例 ≥ 0.70），並把校驗摘要寫入 `manifest.json`。如屬刻意差異，可加 `--skip-consistency-check`；另詳見 [delivery.md](wechat-official-account/skills/w0x7ce-wechat-official-account/references/delivery.md) 與 [draft-api.md](wechat-official-account/skills/w0x7ce-wechat-official-account/references/draft-api.md)。
 
 **VPS 初始化（僅在明確授權部署某台新伺服器時執行）：**
 
@@ -247,7 +255,7 @@ python3 scripts/finish.py --message "Describe the change" --files path/to/file1 
 
 ```sh
 python3 scripts/check.py                          # 結構、frontmatter、清單、Python 語法與 shared/scripts 一致性
-python3 -m unittest discover -s tests -v          # 29 項離線單元測試（工作流、同步、遷移、微信一致性校驗）
+python3 -m unittest discover -s tests -v          # 32 項離線單元測試（工作流、同步、遷移、微信渲染與一致性校驗、草稿 API 預演）
 python3 scripts/check_typescript.py               # 需要 Bun；轉譯全部 .ts 但不執行
 bash -n vps/skills/vps-initialize/scripts/bootstrap-vps.sh
 bash -n vps/skills/vps-initialize/scripts/preinstall-network-tools.sh

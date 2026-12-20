@@ -9,6 +9,7 @@
 - Consolidated `shared/scripts/` (`cdp.ts.tmpl`, `copy-to-clipboard.ts`) with `scripts/sync_shared_scripts.py` and automatic parity checking in `scripts/check.py`; archived `explore.ts`, `auto-explore.ts`, and `deep-explore.ts` under `scripts/archive/`.
 - Fixed stale path in `xhs_login.py`, leftover WeChat naming/missing browser candidates in `rednote`'s `cdp.ts`, and 13 missing `$` template interpolations in `publish.ts`.
 - Added zero-dependency Markdown/HTML consistency checks (images, outbound URLs, length ratio) and `--skip-consistency-check` to WeChat `package_article.py` with unit tests.
+- Added zero-dependency `render_markdown.py` (3 inline themes: `editorial`, `tech`, `minimal`; `--link-style visible|anchor`), integrated `--render-md` into `package_article.py`, added optional dry-run-first `push_wechat_draft.py` (`draft/add` only), clarified Simplified/other language override in `wechat-official-account/rules.md`, and refreshed `validation.json` (32/32 tests).
 - Updated `README.md` and `README.en.md` to full parity with the current codebase.
 
 ## 2.0.0 — 2026-10-17

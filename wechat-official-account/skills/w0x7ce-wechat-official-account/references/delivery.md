@@ -5,8 +5,17 @@
 `article.md` 第一行是 `# 完整題目`；正文片段不重複題目，使用 section、h2、p、ul、blockquote、figure、table 等語意結構，逐項加上適合文章的內嵌樣式。圖說用 figcaption，圖片 img src 指向 images/ 相對檔案。正文中不要放 script、外部 CSS 或網頁互動元件。
 
 ```sh
+# 方式 A：直接由 article.md 渲染內嵌樣式並打包（不覆蓋來源既有 body.html）
+python SKILL_DIR/scripts/package_article.py --source /path/to/article-source --cover images/cover.png --output /path/to/new-delivery --render-md --theme editorial
+
+# 方式 B：先獨立渲染檢查或手寫 body.html，再打包
+python SKILL_DIR/scripts/render_markdown.py --input /path/to/article-source/article.md --output /path/to/article-source/body.html --theme tech --link-style visible
 python SKILL_DIR/scripts/package_article.py --source /path/to/article-source --cover images/cover.png --output /path/to/new-delivery
 ```
+
+內建渲染器支援 `editorial`（沉穩編輯風，預設）、`tech`（技術解說風）、`minimal`（極簡閱讀風）三套主題，以及 `--link-style visible`（保留完整可見網址，預設）／`anchor`（僅輸出 `<a>` 標籤）。輸出支援標題、段落、粗斜刪除線、行內程式碼、區塊程式碼、引用、列表、表格、圖片圖說與分隔線，並跳脫 HTML 字元避免 XSS。
+
+打包時預設會執行輕量一致性校驗（比對 `article.md` 與 `body.html` 的圖片集合、外鏈 URL 集合與正文長度比例 ≥ 0.70）；若屬刻意差異，可加 `--skip-consistency-check`。
 
 輸出目錄必須不存在，避免覆寫已確認成果；修訂先生成新版本並比對，再替換交付檔。來源目錄、輸出目錄不得彼此包含。腳本只收文章、正文片段、images/ 及可選 sources.json／README.md；其他可編輯圖源請在 images/ 保存。
 

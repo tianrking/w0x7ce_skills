@@ -1,9 +1,11 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,6 +13,14 @@ SKILL = ROOT/'wechat-official-account/skills/w0x7ce-wechat-official-account'
 spec = importlib.util.spec_from_file_location('wechat_packager', SKILL/'scripts/package_article.py')
 packager = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(packager)
+
+r_spec = importlib.util.spec_from_file_location('wechat_renderer', SKILL/'scripts/render_markdown.py')
+renderer = importlib.util.module_from_spec(r_spec)
+r_spec.loader.exec_module(renderer)
+
+d_spec = importlib.util.spec_from_file_location('wechat_draft', SKILL/'scripts/push_wechat_draft.py')
+draft_api = importlib.util.module_from_spec(d_spec)
+d_spec.loader.exec_module(draft_api)
 
 
 class WechatDeliveryTests(unittest.TestCase):
@@ -102,6 +112,69 @@ class WechatDeliveryTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, 'Body length mismatch'):
                 packager.package(source, 'images/cover.png', root/'out-len')
+
+    def test_markdown_renderer_themes_and_xss_escaping(self):
+        md = (
+            '# 完整標題\n\n'
+            '## 小節一\n\n'
+            '一段包含 **粗體**、*斜體*、~~刪除~~、`code` 與 [官方文件](https://example.com/doc) 的文字。\n\n'
+            '> 引用內容 <script>alert(1)</script>\n\n'
+            '- 項目 A\n- 項目 B\n\n'
+            '1. 步驟一\n2. 步驟二\n\n'
+            '| 欄一 | 欄二 |\n| --- | --- |\n| 值1 | 值2 |\n\n'
+            '```python\nprint("<tag>")\n```\n\n'
+            '---\n\n'
+            '![封面圖說](images/cover.png)\n'
+        )
+        for theme in ('editorial', 'tech', 'minimal'):
+            with self.subTest(theme=theme):
+                title, body = renderer.render_markdown(md, theme=theme, link_style='visible')
+                self.assertEqual(title, '完整標題')
+                self.assertNotIn('<h1', body)
+                self.assertNotIn('<script>', body)
+                self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', body)
+                self.assertIn('https://example.com/doc', body)
+                self.assertIn('<table ', body)
+                self.assertIn('<figcaption', body)
+                self.assertIn('images/cover.png', body)
+                self.assertIn('&lt;tag&gt;', body)
+
+        with self.assertRaisesRegex(ValueError, 'Unsupported link scheme'):
+            renderer.render_markdown('# T\n\n[bad](javascript:alert(1))')
+
+    def test_package_with_render_md_end_to_end(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'input'
+            (source/'images').mkdir(parents=True)
+            shutil.copy2(ROOT/'tests/fixtures/test-image.png', source/'images/cover.png')
+            (source/'article.md').write_text(
+                '# 端到端渲染測試\n\n## 背景\n\n參考 [連結](https://example.com/a) 說明完整內容。\n\n![圖片說明](images/cover.png)\n',
+                encoding='utf-8',
+            )
+            manifest = packager.package(source, 'images/cover.png', root/'delivery', render_md=True, theme='tech')
+            self.assertTrue(manifest['rendered_from_markdown'])
+            self.assertEqual(manifest['theme'], 'tech')
+            self.assertTrue(manifest['consistency_check']['checked'])
+            self.assertFalse((source/'body.html').exists())
+            page = (root/'delivery/article.html').read_text(encoding='utf-8')
+            self.assertIn('data:image/png;base64,', page)
+            self.assertIn('#1d4ed8', page)
+
+    def test_draft_api_dry_run_and_missing_credentials(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'input'
+            (source/'images').mkdir(parents=True)
+            shutil.copy2(ROOT/'tests/fixtures/test-image.png', source/'images/cover.png')
+            (source/'article.md').write_text('# 草稿測試\n\n完整正文內容。\n\n![圖說](images/cover.png)\n', encoding='utf-8')
+            with patch.dict(os.environ, {'WECHAT_APP_ID': '', 'WECHAT_APP_SECRET': ''}, clear=False):
+                summary = draft_api.push_draft(source, 'images/cover.png', apply=False, render_md=True, theme='minimal')
+                self.assertEqual(summary['mode'], 'dry-run')
+                self.assertEqual(summary['body_image_count'], 1)
+                self.assertFalse(summary['credentials_present'])
+                with self.assertRaisesRegex(ValueError, 'WECHAT_APP_ID'):
+                    draft_api.push_draft(source, 'images/cover.png', apply=True, render_md=True)
 
 
 if __name__ == '__main__':

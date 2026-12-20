@@ -9,6 +9,7 @@
 - 新增 `shared/scripts/` 單一真源與 `scripts/sync_shared_scripts.py`，由 `scripts/check.py` 自動校驗副本一致性；將小紅書 3 個探索腳本歸檔至 `scripts/archive/`。
 - 修正 `xhs_login.py` 舊路徑、`rednote` 版 `cdp.ts` 微信命名遺留與缺失瀏覽器候選路徑，以及 `publish.ts` 中 13 處漏寫 `$` 的模板字串 bug。
 - 微信公眾號 `package_article.py` 新增零依賴 Markdown／HTML 輕量一致性校驗（圖片、外鏈 URL、長度比例）與 `--skip-consistency-check` 及單元測試。
+- 微信公眾號新增零依賴 `render_markdown.py`（`editorial`／`tech`／`minimal` 三套內嵌樣式主題與 `visible`／`anchor` 連結模式）、打包 `--render-md` 一鍵渲染，以及預設 `--dry-run` 的可選草稿箱 API 腳本 `push_wechat_draft.py`（僅呼叫 `draft/add`）；明確簡體中文／其他語言可依當次任務覆寫並刷新 `validation.json`（32/32 測試）。
 - 全面更新 `README.md` 與 `README.en.md`，與最新程式碼結構和命令完整對齊。
 
 ## 2.0.0 — 2026-10-17

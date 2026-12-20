@@ -1,16 +1,22 @@
 {
-  "date": "2026-10-17",
-  "scope": "Local fixture and browser verification; no real WeChat draft or publishing operation.",
+  "date": "2026-12-20",
+  "scope": "Local fixture, renderer, consistency check, and offline draft-API dry-run verification; no real WeChat API or publishing operation.",
   "python_tests": {
-    "passed": 28,
-    "new_delivery_tests": 3
+    "passed": 32,
+    "wechat_delivery_tests": 7
   },
   "structure": {
     "skills": 8,
     "passed": true
   },
-  "skill_frontmatter": "quick_validate passed with UTF-8 mode and isolated PyYAML dependency",
+  "features": {
+    "markdown_renderer": "scripts/render_markdown.py (themes: editorial, tech, minimal; link styles: visible, anchor; zero deps)",
+    "packager_render_flag": "package_article.py --render-md --theme <name>",
+    "consistency_checks": "images, outbound URLs, body character length ratio >= 0.70 (override via --skip-consistency-check)",
+    "draft_api_helper": "scripts/push_wechat_draft.py (zero deps, dry-run by default, draft/add only)"
+  },
   "browser": {
+    "last_checked": "2026-10-17",
     "browser": "Chrome headless",
     "richClipboard": true,
     "plainClipboard": true,
@@ -21,8 +27,8 @@
     "noDesktopOverflow": true
   },
   "content_limits": [
-    "Packager accepts reviewed Markdown and HTML fragment; it does not convert Markdown or establish semantic parity.",
-    "No real account save/reopen or public publishing tested.",
+    "No real WeChat Official Account draft/add API call or public publishing tested.",
+    "No built-in image/cover generation; relies on host agent or user assets.",
     "Fixture cover is a test asset, not a generated article cover."
   ]
 }

@@ -25,9 +25,13 @@ description: "撰寫或修訂微信公眾號完整文章，完成來源查證、
 
 以作品資料夾中的 `article.md` 作為正文維護來源，題目為第一行 H1；圖片放 `images/`，使用相對路徑。來源、圖說和必要可編輯圖源隨作品保存，不放入 SOP 倉庫。
 
-從同一版本 Markdown 產生 `body.html` 正文片段：可使用工作環境已提供的 Markdown 轉換工具，或按全文直接製作 HTML。不要臨時下載不明轉換腳本。片段不包含題目 H1、工具列、操作提示或頁面腳本；微信正文樣式使用內嵌 style。保留完整可見引用網址，圖說、配圖與正文內容不丟失。
+從同一版本 Markdown 產生 `body.html` 正文片段：可直接呼叫內建零依賴渲染器 `scripts/render_markdown.py`（支援 `editorial`、`tech`、`minimal` 三套內嵌樣式主題與 `visible`／`anchor` 連結模式），或在打包時直接加上 `--render-md --theme editorial` 由 `article.md` 一次渲染並打包（不覆蓋來源資料夾中既有的 `body.html`）；亦可使用工作環境既有轉換工具或手寫 HTML 片段。片段不包含題目 H1、工具列、操作提示或頁面腳本；預設保留完整可見引用網址，圖說、配圖與正文內容不丟失。
 
-讀 [references/delivery.md](references/delivery.md)，使用 `scripts/package_article.py` 將已核對的正文片段與 Markdown、圖片封面打包。此工具負責資產內嵌、複製頁、ZIP 與**輕量一致性校驗**（比對圖片集合、外鏈 URL 與正文長度比例，若屬刻意差異可加 `--skip-consistency-check`）；它仍**不負責 Markdown 轉換或證明兩份正文完全語意相同**，生成片段後必須比對全文，修訂 Markdown 後重新生成片段再打包。
+讀 [references/delivery.md](references/delivery.md)，使用 `scripts/package_article.py` 將正文片段與 Markdown、圖片封面打包。此工具負責資產內嵌、複製頁、ZIP 與**輕量一致性校驗**（比對圖片集合、外鏈 URL 與正文長度比例，若屬刻意差異可加 `--skip-consistency-check`）；使用外部／手寫 HTML 時仍需比對語意細節，修訂 Markdown 後重新生成或直接用 `--render-md` 打包。
+
+若使用者明確授權透過公眾平台 API 建立**草稿箱草稿**（非群發），可讀 [references/draft-api.md](references/draft-api.md) 使用可選腳本 `scripts/push_wechat_draft.py`（預設 `--dry-run`，不發起任何網路請求；需環境變數 `WECHAT_APP_ID`／`WECHAT_APP_SECRET` 與 IP 白名單，且僅呼叫 `draft/add`）。
+
+> 語言說明：本領域預設繁體中文正文與英文自製圖；若當次任務或外部使用者需要簡體中文或其他語言，以當次明確指定為準，渲染器本身不會擅自做簡繁轉換。
 
 ## 驗收與交付
 

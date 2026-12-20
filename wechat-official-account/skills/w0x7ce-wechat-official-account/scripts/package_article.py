@@ -4,6 +4,7 @@ import base64
 import hashlib
 import html
 from html.parser import HTMLParser
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -149,7 +150,16 @@ def verify_consistency(md_body, md_images, parser):
     }
 
 
-def package(source, cover, output, skip_consistency_check=False):
+def _load_renderer():
+    renderer_path = Path(__file__).resolve().parent / 'render_markdown.py'
+    spec = importlib.util.spec_from_file_location('wechat_render_markdown', renderer_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def package(source, cover, output, skip_consistency_check=False,
+            render_md=False, theme='editorial', link_style='visible'):
     source, output = Path(source).resolve(), Path(output).resolve()
     if output.exists() or output.is_relative_to(source) or source.is_relative_to(output):
         raise ValueError('Use a new output directory outside the source tree.')
@@ -168,7 +178,11 @@ def package(source, cover, output, skip_consistency_check=False):
     for name in re.findall(r'!\[[^\]]*\]\(<?([^\s)>]+)>?(?:\s+"[^"]*")?\)', md_body):
         file = local_image(source, name)
         md_images.append(file.relative_to(source).as_posix())
-    fragment = (source/'body.html').read_text(encoding='utf-8')
+    if render_md:
+        renderer = _load_renderer()
+        _, fragment = renderer.render_markdown(markdown, theme=theme, link_style=link_style)
+    else:
+        fragment = (source/'body.html').read_text(encoding='utf-8')
     if not fragment.strip():
         raise ValueError('HTML body is empty.')
     parser = Fragment(source)
@@ -187,8 +201,10 @@ def package(source, cover, output, skip_consistency_check=False):
         portable.mkdir(parents=True)
         for name in ['article.md', 'body.html', 'sources.json', 'README.md']:
             file = source/name
-            if file.is_file():
+            if file.is_file() and not (render_md and name == 'body.html'):
                 shutil.copy2(file, portable/name)
+        if render_md:
+            (portable/'body.html').write_text(fragment, encoding='utf-8')
         shutil.copytree(source/'images', portable/'images')
         if not (portable/'README.md').exists():
             (portable/'README.md').write_text('# 文章來源\n\narticle.md 為正文來源；body.html 為同版正文排版片段。\nimages/ 保留原圖與封面，搬移請保留目錄結構。\n獨立 HTML 可複製正文與題目；平台不接受內嵌圖片時使用原圖補入。\n', encoding='utf-8')
@@ -201,6 +217,8 @@ def package(source, cover, output, skip_consistency_check=False):
                 if file.is_file():
                     archive.write(file, 'source/'+file.relative_to(portable).as_posix())
         manifest = {'title': title, 'body_images': parser.images,
+                    'rendered_from_markdown': render_md,
+                    'theme': theme if render_md else None,
                     'consistency_check': consistency,
                     'scope': 'Local packaging only; full semantic parity and platform persistence require separate checks.',
                     'sha256': {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -215,13 +233,22 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--cover', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--render-md', action='store_true',
+                        help='Render article.md to inline-styled body.html using scripts/render_markdown.py before packaging.')
+    parser.add_argument('--theme', choices=['editorial', 'tech', 'minimal'], default='editorial',
+                        help='Theme used with --render-md (default: editorial).')
+    parser.add_argument('--link-style', choices=['visible', 'anchor'], default='visible',
+                        help='Link rendering mode used with --render-md (default: visible).')
     parser.add_argument('--skip-consistency-check', action='store_true',
                         help='Skip lightweight Markdown/HTML image, URL, and length parity checks.')
     args = parser.parse_args()
     try:
         result = package(args.source, args.cover, args.output,
-                         skip_consistency_check=args.skip_consistency_check)
+                         skip_consistency_check=args.skip_consistency_check,
+                         render_md=args.render_md, theme=args.theme, link_style=args.link_style)
         print(json.dumps({'output': str(args.output.resolve()), 'title': result['title'],
+                          'rendered_from_markdown': result['rendered_from_markdown'],
+                          'theme': result['theme'],
                           'consistency_check': result['consistency_check']}, ensure_ascii=False))
     except (ValueError, OSError) as exc:
         parser.exit(1, str(exc)+'\n')
