@@ -138,6 +138,8 @@ class WechatDeliveryTests(unittest.TestCase):
                 self.assertIn('<figcaption', body)
                 self.assertIn('images/cover.png', body)
                 self.assertIn('&lt;tag&gt;', body)
+                self.assertNotIn('font-family:-apple-system,BlinkMacSystemFont,"', body)
+                self.assertIn("font-family:-apple-system,BlinkMacSystemFont,'PingFang TC'", body)
 
         with self.assertRaisesRegex(ValueError, 'Unsupported link scheme'):
             renderer.render_markdown('# T\n\n[bad](javascript:alert(1))')

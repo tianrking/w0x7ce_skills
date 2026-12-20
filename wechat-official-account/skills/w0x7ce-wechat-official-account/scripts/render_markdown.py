@@ -12,8 +12,8 @@ from urllib.parse import urlsplit
 
 THEMES = {
     'editorial': {
-        'section': 'font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","PingFang SC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;font-size:15.5px;line-height:1.85;color:#2c2f33;letter-spacing:0.02em;word-break:break-word;',
-        'h2': 'margin:28px 0 14px;padding:0 0 8px 12px;border-left:4px solid #2b4c59;font-size:19px;font-weight:700;line-height:1.45;color:#1d2b30;',
+        'section': "font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','PingFang SC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;font-size:15.5px;line-height:1.85;color:#2c2f33;letter-spacing:0.02em;word-break:break-word;",
+        'h2': 'margin:28px 0 14px;padding:2px 0 2px 12px;border-left:4px solid #2b4c59;font-size:19px;font-weight:700;line-height:1.45;color:#1d2b30;',
         'h3': 'margin:22px 0 10px;font-size:16.5px;font-weight:700;line-height:1.5;color:#2b4c59;',
         'h4': 'margin:18px 0 8px;font-size:15.5px;font-weight:700;line-height:1.5;color:#33393d;',
         'p': 'margin:0 0 16px;font-size:15.5px;line-height:1.85;color:#2c2f33;',
@@ -39,7 +39,7 @@ THEMES = {
         'hr': 'margin:26px 0;border:none;border-top:1px solid #dce2e5;',
     },
     'tech': {
-        'section': 'font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","PingFang SC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;font-size:15px;line-height:1.8;color:#1f2933;letter-spacing:0.015em;word-break:break-word;',
+        'section': "font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','PingFang SC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;font-size:15px;line-height:1.8;color:#1f2933;letter-spacing:0.015em;word-break:break-word;",
         'h2': 'margin:28px 0 12px;padding:6px 12px;border-left:4px solid #1d4ed8;background:#eff6ff;font-size:18px;font-weight:700;line-height:1.45;color:#1e3a8a;',
         'h3': 'margin:20px 0 10px;font-size:16px;font-weight:700;line-height:1.5;color:#1d4ed8;',
         'h4': 'margin:16px 0 8px;font-size:15px;font-weight:700;line-height:1.5;color:#1f2933;',
@@ -66,7 +66,7 @@ THEMES = {
         'hr': 'margin:24px 0;border:none;border-top:1px solid #cbd5e1;',
     },
     'minimal': {
-        'section': 'font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","PingFang SC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;font-size:15.5px;line-height:1.9;color:#111111;letter-spacing:0.02em;word-break:break-word;',
+        'section': "font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','PingFang SC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;font-size:15.5px;line-height:1.9;color:#111111;letter-spacing:0.02em;word-break:break-word;",
         'h2': 'margin:30px 0 14px;padding-bottom:6px;border-bottom:1px solid #111111;font-size:18.5px;font-weight:700;line-height:1.45;color:#111111;',
         'h3': 'margin:22px 0 10px;font-size:16.5px;font-weight:700;line-height:1.5;color:#222222;',
         'h4': 'margin:18px 0 8px;font-size:15.5px;font-weight:700;line-height:1.5;color:#333333;',
