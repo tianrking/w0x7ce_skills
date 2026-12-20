@@ -1,53 +1,228 @@
-# w0x7ce Skills — Personal SOP
+# w0x7ce Skills — Personal SOP & Multi-Platform Agent Workflows
 
-[繁體中文](README.md)
+[繁體中文](README.md) · English · [Agent Handoff](docs/agent-handoff.md) · [Migration Notes](docs/migration.md) · [Verification](docs/verification.md)
 
-Start with the [agent handoff guide](docs/agent-handoff.md). It links directly to each domain skill and explains status, prerequisites and source versus installed usage. Detailed instructions are in Traditional Chinese.
+A **rules-first, verifiable, standalone-ready** collection of personal SOPs and multi-platform Agent Skills. Humans describe intent and quality standards in plain language; confirmed rules are tracked with SHA-256 fingerprints and implemented as self-contained skills. Every publishing skill can be copied standalone into another agent tool or managed centrally through this repository's Python tooling.
 
-Human-readable rules describe intent. Draft rules first, obtain explicit confirmation of the specific version, then implement and validate skills. Meaningful changes are committed locally and synced to registered installations. Remote pushes remain separately authorized.
+```text
+Real task → rules draft → human confirmation (SHA-256) → skill implementation & checks
+                                                                   ↓
+                                   local commit → sync registered targets (Codex / Claude Code)
+```
 
-All six domains (`x/`, `linkedin/`, `xiaohongshu/`, `tencent-docs/`, `wechat-official-account/`, and `vps/`) are now approved for offline validation and global sync via `sync.py`. Live account publishing still requires explicit per-task authorization and real-world verification. Each publishing skill folder is self-contained and can also be copied standalone into Codex, Claude Code, or Cursor. For Xiaohongshu, `w0x7ce-post-to-rednote` (local Chrome CDP) is the primary entrypoint; `w0x7ce-xhs-browserless` (remote Browserless, `scripts/publish.ts` primary / `scripts/xhs_publish.py` fallback) is the headless alternative. Shared helper scripts (`cdp.ts`, `copy-to-clipboard.ts`) live in `shared/scripts/` as the single source of truth; sync changes with `python scripts/sync_shared_scripts.py --apply`. The maintenance entry is `skills/personal-sop-maintainer/`.
+---
 
-## Install
+## Repository Structure
 
-Requires Python 3.10+ and Git; management scripts use only the standard library.
+```text
+w0x7ce_skills/
+├── AGENTS.md / CLAUDE.md              Agent entry guides
+├── rules.md                           SOP creation and maintenance policy
+├── shared-rules.md                    Cross-platform quality baseline
+├── skills/
+│   └── personal-sop-maintainer/       Root maintenance entry ($personal-sop-maintainer)
+├── shared/
+│   └── scripts/                       Single source of truth for shared helpers
+│       ├── cdp.ts.tmpl                Unified Chrome CDP / browser discovery template
+│       └── copy-to-clipboard.ts       Cross-platform clipboard utility
+├── scripts/
+│   ├── sop.py                         init / draft / approve / record-skill / status / check-skill
+│   ├── install.py                     Install root entry and register global sync targets
+│   ├── sync.py                        Sync approved child skills from committed Git snapshots
+│   ├── finish.py                      Verify → scoped commit → sync
+│   ├── sync_shared_scripts.py         Sync and validate shared/scripts/ copies across skills
+│   ├── check.py                       Structure, frontmatter, manifests, Python AST & shared script check
+│   ├── check_typescript.py            Bun transpilation check for all .ts files (no execution)
+│   └── locks.py                       File locking for concurrent runs
+├── x/                                 X (posts, images, videos, long-form articles)
+├── linkedin/                          LinkedIn (text & image posts)
+├── xiaohongshu/                       Xiaohongshu (local Chrome primary / Browserless fallback)
+│   └── skills/
+│       ├── w0x7ce-post-to-rednote/    Primary (exploration scripts archived in scripts/archive/)
+│       └── w0x7ce-xhs-browserless/    Fallback (headless/remote Browserless CDP)
+├── tencent-docs/                      Tencent Docs (document creation & writing)
+├── wechat-official-account/           WeChat Official Account (writing, cover, copy page & ZIP)
+├── vps/                               New VPS initialization & dormant network tool preinstall
+├── docs/                              Handoff guide, skill catalog, migration & verification notes
+├── tests/                             29 offline unit tests and fixtures
+├── .github/workflows/verify.yml       Ubuntu / Windows CI checks
+└── .claude-plugin/marketplace.json    Claude Code Marketplace manifest
+```
+
+---
+
+## Skills Overview & Current Status
+
+All **6 domains, 7 child skills, and 1 root maintenance entry** are currently `approved` / `current` (offline checks and tests pass; live social-account publishing and live VPS deployment still require explicit per-task authorization and verification).
+
+| Domain | Skill | Role | Primary Scripts | Dependencies / Env Vars | Status |
+|---|---|---|---|---|---|
+| Maintenance | [`personal-sop-maintainer`](skills/personal-sop-maintainer/SKILL.md) | Root entry | `scripts/locate_sop.py` | Python 3.10+, Git (stdlib only) | Active |
+| X | [`w0x7ce-post-to-x`](x/skills/w0x7ce-post-to-x/SKILL.md) | Primary | `scripts/x-browser.ts`, `x-video.ts`, `x-article.ts` | Bun, local Chrome | `approved` / `current` |
+| LinkedIn | [`w0x7ce-post-to-linkedin`](linkedin/skills/w0x7ce-post-to-linkedin/SKILL.md) | Primary | `scripts/linkedin-browser.ts` | Bun, Chrome/Edge; optional `LINKEDIN_BROWSER_CHROME_PATH` | `approved` / `current` |
+| Xiaohongshu | [`w0x7ce-post-to-rednote`](xiaohongshu/skills/w0x7ce-post-to-rednote/SKILL.md) | **Primary** (local Chrome) | `scripts/rednote-browser.ts` (debug scripts in `scripts/archive/`) | Bun, Chrome/Edge; optional `REDNOTE_BROWSER_CHROME_PATH` | `approved` / `current` |
+| Xiaohongshu | [`w0x7ce-xhs-browserless`](xiaohongshu/skills/w0x7ce-xhs-browserless/SKILL.md) | **Fallback** (remote CDP) | Primary: `scripts/publish.ts`; Fallback: `scripts/xhs_publish.py`; Login: `xhs_login.py` | Required `XHS_WS_URL`; Python `playwright`; Bun + `playwright-core` | `approved` / `current` |
+| Tencent Docs | [`w0x7ce-post-to-tencent-docs`](tencent-docs/skills/w0x7ce-post-to-tencent-docs/SKILL.md) | Primary | `scripts/tencent-docs-browser.ts` | Bun, Chrome/Edge; optional `TENCENT_DOCS_CHROME_PATH` | `approved` / `current` |
+| WeChat Official Account | [`w0x7ce-wechat-official-account`](wechat-official-account/skills/w0x7ce-wechat-official-account/SKILL.md) | Primary | `scripts/package_article.py` | Python 3.10+ (stdlib only) | `approved` / `current` |
+| VPS | [`vps-initialize`](vps/skills/vps-initialize/SKILL.md) | Primary | `scripts/bootstrap-vps.sh`, `preinstall-network-tools.sh` | Ubuntu/Debian + systemd (amd64/arm64) | `approved` / `current` |
+
+> **Safety note**: `tencent-docs` may create and auto-save a cloud document even without `--submit`; `--submit` only leaves the browser open and does **not** change sharing permissions. Social publishing scripts default to preview/draft mode unless `--submit` is explicitly passed. Detailed rules inside each domain are written in Traditional Chinese.
+
+---
+
+## Three Ways to Use
+
+### 1. Copy a Single Skill Standalone (Lightest for Sharing)
+
+All publishing skills include self-contained copies of `cdp.ts` / `copy-to-clipboard.ts` with no runtime dependency on parent directories. Copy any `<domain>/skills/<skill-name>/` directory into Codex, Claude Code, or Cursor and follow its `SKILL.md` standalone section.
+
+### 2. Use Directly from a Full Checkout
 
 ```sh
 git clone https://github.com/tianrking/w0x7ce_skills.git
 cd w0x7ce_skills
-python scripts/install.py --agent codex --scope user --with-guidance
-python scripts/install.py --agent codex --scope user --with-guidance --apply
-python scripts/sync.py --apply
+python3 scripts/sop.py status
+python3 scripts/sop.py check-skill x w0x7ce-post-to-x
 ```
 
-The first install previews changes. The second installs the entry to ~/.agents/skills/ and adds an owned guidance block to ~/.codex/AGENTS.md. Use $personal-sop-maintainer. Existing conversations may need to reread instructions or restart.
+Point your agent to [AGENTS.md](AGENTS.md) and [docs/agent-handoff.md](docs/agent-handoff.md) so it loads only the domain rules and skill needed for the current task.
 
-Then sync installs all approved, fingerprint-valid child skills to registered targets. If you customize a domain's `rules.md`, re-approve and re-record its skill fingerprint before syncing. Giving a repository to an agent does not itself install skills or guarantee automatic discovery; the agent can explicitly read the source entry instead.
+### 3. Global Install & Sync (Best for Ongoing Maintenance)
 
-Use --agent claude for Claude Code. The marketplace offers sop-maintenance, publishing-skills compatibility entries requiring confirmed rules, and infrastructure-skills for the existing VPS workflow. Plugin installation is not registered with the Python sync tool automatically.
+Requires Python 3.10+ and Git (management scripts use only the standard library). Keep the checkout at a permanent location:
 
-## Maintain
+**Codex:**
 
 ```sh
-python scripts/sop.py status
-python scripts/sop.py init new-platform
-python scripts/sop.py draft existing-platform
-# Only after actual human confirmation:
-python scripts/sop.py approve existing-platform --evidence "Explicit confirmation"
-# Validate the skill, then record its full resource fingerprint:
-python scripts/sop.py record-skill existing-platform skill-name
-python scripts/finish.py --message "Describe the improvement" --files path/to/changed-file.md
+git clone https://github.com/tianrking/w0x7ce_skills.git
+cd w0x7ce_skills
+python3 scripts/install.py --agent codex --scope user --with-guidance
+python3 scripts/install.py --agent codex --scope user --with-guidance --apply
+python3 scripts/sync.py --apply
 ```
 
-Finish validates, commits explicit paths and syncs from HEAD. Unrelated staging is preserved. Drafts do not become active rules. Stale skills are moved outside discovery; failed sync keeps successful commits. Retry with python scripts/sync.py --apply.
+The first `install.py` command previews changes. With `--apply`, it installs the root entry to `~/.agents/skills/personal-sop-maintainer/` and adds an owned guidance block to `~/.codex/AGENTS.md` (respecting `CODEX_HOME`). Omit `--with-guidance` to install only the skill. `sync.py --apply` publishes all approved, fingerprint-valid child skills from the committed Git snapshot.
 
-Use --migrate-from /path/to/old-sop to transfer an owned installation and retire its matching receipt. Old source files are preserved.
+Use `--migrate-from /path/to/old-sop` to transfer an owned installation from an earlier SOP repo.
 
-## Verify
+**Claude Code (Python sync or Marketplace):**
 
 ```sh
-python scripts/check.py
-python -m unittest discover -s tests -v
+python3 scripts/install.py --agent claude --scope user --with-guidance --apply
+python3 scripts/sync.py --apply
 ```
 
-Tests are offline, not proof of account-side publishing. Publishing dependencies remain workflow-specific: Bun and Chrome for local CDP; Playwright for remote Python. Credentials and browser state stay local. See [migration notes](docs/migration.md). MIT and upstream attribution are preserved.
+Alternatively, via Claude Code Marketplace (plugin caches are not automatically registered with `sync.py`; avoid installing duplicate entries in the same host):
+
+```text
+/plugin marketplace add tianrking/w0x7ce_skills
+/plugin install sop-maintenance@w0x7ce-skills
+```
+
+`.claude-plugin/marketplace.json` exposes `sop-maintenance`, `publishing-skills`, and `infrastructure-skills`.
+
+---
+
+## Quick Command Reference (relative to `SKILL_DIR`)
+
+**X:**
+
+```bash
+npx -y bun scripts/x-browser.ts "Post text" --image ./photo.png           # preview; add --submit to post
+npx -y bun scripts/x-video.ts --video ./clip.mp4 "Caption"                # mp4/mov/webm
+npx -y bun scripts/x-article.ts article.md --cover ./cover.jpg            # draft by default
+```
+
+**LinkedIn:**
+
+```bash
+npx -y bun scripts/linkedin-browser.ts "Post text" --image ./photo.jpg    # preview; add --submit to post
+```
+
+**Xiaohongshu (Primary — local Chrome CDP):**
+
+```bash
+npx -y bun scripts/rednote-browser.ts --title "Title" --content "Body" --image ./photo.png
+npx -y bun scripts/rednote-browser.ts --markdown article.md --images ./photos/ --submit
+```
+
+**Xiaohongshu (Fallback — remote Browserless; configure `.env` and local `cookies.txt` first):**
+
+```bash
+python3 xhs_login.py --file
+npx -y bun scripts/publish.ts --title "Title" --content "Body" --images ./photos/      # primary script
+python3 scripts/xhs_publish.py --title "Title" --content "Body" --image ./photo.png    # single-image fallback
+```
+
+**Tencent Docs:**
+
+```bash
+npx -y bun scripts/tencent-docs-browser.ts --title "Doc title" --content "Doc content"
+npx -y bun scripts/tencent-docs-browser.ts --title "Doc title" --content "Doc content" --submit  # keep window open
+```
+
+**WeChat Official Account (portable copy page + source ZIP):**
+
+```bash
+python3 scripts/package_article.py \
+  --source /path/to/article-dir \
+  --cover images/cover.png \
+  --output /path/to/delivery-dir
+```
+
+Includes zero-dependency lightweight consistency checks between `article.md` and `body.html` (image set, outbound URL set, and body length ratio >= 0.70), recorded in `manifest.json`. Pass `--skip-consistency-check` when a mismatch is intentional. It does **not** convert Markdown to HTML or prove full semantic parity.
+
+**VPS Initialization (only when explicitly authorized for a target host):**
+
+```bash
+bash bootstrap-vps.sh --host SERVER_HOST
+# Omit dormant preinstall of Cloudflare Tunnel / WARP / Tailscale only when requested:
+bash bootstrap-vps.sh --host SERVER_HOST --skip-network-preinstall
+```
+
+Keep `bootstrap-vps.sh` and `preinstall-network-tools.sh` in the same directory. Proxy passwords are generated at runtime via `secrets.token_hex(24)` — never hardcoded.
+
+---
+
+## Maintenance & Shared Script Sync
+
+```sh
+python3 scripts/sop.py status
+python3 scripts/sop.py init new-platform
+python3 scripts/sop.py draft existing-platform
+# Only after explicit human confirmation of the exact rules text:
+python3 scripts/sop.py approve <domain> --evidence "Explicit confirmation"
+python3 scripts/sop.py record-skill <domain> <skill-name>
+
+# Keep self-contained shared script copies synced from shared/scripts/:
+python3 scripts/sync_shared_scripts.py          # verify only
+python3 scripts/sync_shared_scripts.py --apply  # update copies
+
+# Validate, commit explicit paths, and sync registered targets from HEAD:
+python3 scripts/finish.py --message "Describe the change" --files path/to/file1 path/to/file2
+```
+
+`finish.py` preserves unrelated staged changes and does not auto-push. Retry sync alone with `python3 scripts/sync.py --apply`.
+
+---
+
+## Verification & CI
+
+```sh
+python3 scripts/check.py                          # structure, frontmatter, manifests, Python AST & shared script parity
+python3 -m unittest discover -s tests -v          # 29 offline unit tests
+python3 scripts/check_typescript.py               # requires Bun; transpiles all .ts files without running them
+bash -n vps/skills/vps-initialize/scripts/bootstrap-vps.sh
+bash -n vps/skills/vps-initialize/scripts/preinstall-network-tools.sh
+bash vps/skills/vps-initialize/scripts/test-network-preinstall.sh
+```
+
+GitHub Actions ([.github/workflows/verify.yml](.github/workflows/verify.yml)) runs all of the above on both `ubuntu-latest` and `windows-latest`.
+
+---
+
+## Security, Privacy & License
+
+- **Local secrets stay ignored**: `.gitignore` excludes `.env`, `cookies.txt`, `cookies.json`, `*browser_state.json`, `screenshots/`, `screenshots_xhs/`, `.local/`, and `.sop-root.json`.
+- **Sanitized history**: Legacy private Browserless endpoints, sample cookies, and local paths from an early commit were scrubbed via Git history rewrite (see [docs/verification.md](docs/verification.md)).
+- **License & attribution**: MIT License (see [LICENSE](LICENSE)). Preserves upstream attribution to [baoyu-skills](https://github.com/jimliu/baoyu-skills).

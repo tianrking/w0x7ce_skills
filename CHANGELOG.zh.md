@@ -1,5 +1,16 @@
 # 更新記錄
 
+## 2.1.0 — 2026-12-20
+
+- 重寫 Git 歷史移除舊版私人 Browserless 端點／Token、示例 Cookie 與本機路徑，並移除 `vps/validation.json` 內部會話 UUID。
+- 完成全部 6 個領域（`x`、`linkedin`、`xiaohongshu`、`tencent-docs`、`wechat-official-account`、`vps`）的規範確認與最新 SHA-256 指紋記錄，`sync.py` 可開箱同步所有子 Skill。
+- 重寫 5 個發布類 `SKILL.md`，補齊獨立使用方式、精確 CLI 命令與安全邊界說明。
+- 明確小紅書主備入口：`w0x7ce-post-to-rednote`（主推本機 Chrome）與 `w0x7ce-xhs-browserless`（備選遠端，`publish.ts` 主／`xhs_publish.py` 備）。
+- 新增 `shared/scripts/` 單一真源與 `scripts/sync_shared_scripts.py`，由 `scripts/check.py` 自動校驗副本一致性；將小紅書 3 個探索腳本歸檔至 `scripts/archive/`。
+- 修正 `xhs_login.py` 舊路徑、`rednote` 版 `cdp.ts` 微信命名遺留與缺失瀏覽器候選路徑，以及 `publish.ts` 中 13 處漏寫 `$` 的模板字串 bug。
+- 微信公眾號 `package_article.py` 新增零依賴 Markdown／HTML 輕量一致性校驗（圖片、外鏈 URL、長度比例）與 `--skip-consistency-check` 及單元測試。
+- 全面更新 `README.md` 與 `README.en.md`，與最新程式碼結構和命令完整對齊。
+
 ## 2.0.0 — 2026-10-17
 
 - 按平台整理既有流程，rules 先由人確認。
