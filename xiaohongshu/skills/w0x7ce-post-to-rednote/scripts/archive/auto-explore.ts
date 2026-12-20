@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { launchChrome, getPageSession, evaluate, sleep, type ChromeSession, type CdpConnection } from './cdp.ts';
+import { launchChrome, getPageSession, evaluate, sleep, type ChromeSession, type CdpConnection } from '../cdp.ts';
 
 const REDNOTE_PUBLISH_URL = 'https://creator.xiaohongshu.com/publish/publish';
 

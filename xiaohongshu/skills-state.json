@@ -1,0 +1,14 @@
+{
+  "w0x7ce-post-to-rednote": {
+    "rules_sha256": "cd659cb40db75c8d8c3cf041be12ede5b15cdbfdd2ca5edb1b5121730a3323d3",
+    "entry_sha256": "0a46f0aac2a14d116a23827759beb600b90cbcc48648cd460f96da5e05954cd5",
+    "tree_sha256": "e3e7224cf8dac7983863cef7f1d69b960f0569ccf8c40320bed158f0d2465556",
+    "shared_rules_sha256": "d6a2a5e17141c412c9937f8000f0bb75e7f056da66825cf6ae2117421e372031"
+  },
+  "w0x7ce-xhs-browserless": {
+    "rules_sha256": "cd659cb40db75c8d8c3cf041be12ede5b15cdbfdd2ca5edb1b5121730a3323d3",
+    "entry_sha256": "eecfc9f2a26eb887f7923e4558d69e18b8b6cf4a18ddb154ba2cabeb89a1071f",
+    "tree_sha256": "0724c0449cc8a23c4eebea9f7678b2b30908805fe9936a805146d1625f7e3b86",
+    "shared_rules_sha256": "d6a2a5e17141c412c9937f8000f0bb75e7f056da66825cf6ae2117421e372031"
+  }
+}

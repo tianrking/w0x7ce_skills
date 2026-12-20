@@ -36,7 +36,7 @@ def local_image(source, value):
 class Fragment(HTMLParser):
     def __init__(self, source):
         super().__init__(convert_charrefs=False)
-        self.source, self.output, self.images = source, [], []
+        self.source, self.output, self.images, self.links, self.text_parts = source, [], [], [], []
 
     def handle_starttag(self, tag, attrs):
         if tag in {'html', 'head', 'body', 'script', 'style', 'link', 'iframe', 'object',
@@ -48,8 +48,12 @@ class Fragment(HTMLParser):
                 raise ValueError('Interactive or external asset attribute: ' + key)
             if key == 'style' and re.search(r'url\s*\(|@import|expression\s*\(', value or '', re.I):
                 raise ValueError('External or executable style')
-            if key == 'href' and value and urlsplit(value.strip()).scheme.lower() not in {'', 'http', 'https', 'mailto'}:
-                raise ValueError('Unsupported link scheme')
+            if key == 'href' and value:
+                scheme = urlsplit(value.strip()).scheme.lower()
+                if scheme not in {'', 'http', 'https', 'mailto'}:
+                    raise ValueError('Unsupported link scheme')
+                if tag == 'a' and scheme in {'http', 'https'}:
+                    self.links.append(value.strip())
             if tag == 'img' and key == 'src':
                 file = local_image(self.source, value or '')
                 self.images.append(file.relative_to(self.source).as_posix())
@@ -67,35 +71,113 @@ class Fragment(HTMLParser):
 
     def handle_data(self, data):
         self.output.append(data)
+        self.text_parts.append(data)
 
     def handle_entityref(self, name):
         self.output.append('&' + name + ';')
+        self.text_parts.append(html.unescape('&' + name + ';'))
 
     def handle_charref(self, name):
         self.output.append('&#' + name + ';')
+        self.text_parts.append(html.unescape('&#' + name + ';'))
 
 
-def package(source, cover, output):
+def _clean_url(url):
+    return url.strip().rstrip('.,;:!?)]}>，。；：！？）》')
+
+
+def _extract_markdown_urls(md_body):
+    urls = set()
+    # Explicit links [label](url), excluding images ![alt](path)
+    for m in re.finditer(r'(?<!\!)\[[^\]]*\]\(<?(https?://[^\s)>]+)>?(?:\s+"[^"]*")?\)', md_body):
+        urls.add(_clean_url(m.group(1)))
+    # Bare http(s) URLs
+    for m in re.finditer(r'https?://[^\s<>()"\'`]+', md_body):
+        urls.add(_clean_url(m.group(0)))
+    return urls
+
+
+def _plain_markdown_length(md_body):
+    text = re.sub(r'!\[([^\]]*)\]\([^)]+\)', r'\1', md_body)
+    text = re.sub(r'\[([^\]]*)\]\([^)]+\)', r'\1', text)
+    text = re.sub(r'https?://[^\s<>()"\'`]+', '', text)
+    text = re.sub(r'[#>*_`~|\-\[\](){}]', '', text)
+    return len(re.sub(r'\s+', '', text))
+
+
+def _plain_html_length(parser):
+    text = ''.join(parser.text_parts)
+    text = re.sub(r'https?://[^\s<>()"\'`]+', '', text)
+    return len(re.sub(r'\s+', '', text))
+
+
+def verify_consistency(md_body, md_images, parser):
+    md_img_set = set(md_images)
+    html_img_set = set(parser.images)
+    if md_img_set != html_img_set:
+        missing = sorted(md_img_set - html_img_set)
+        extra = sorted(html_img_set - md_img_set)
+        raise ValueError(f'Image mismatch between article.md and body.html (missing={missing}, extra={extra}).')
+
+    md_urls = _extract_markdown_urls(md_body)
+    html_text = ''.join(parser.text_parts)
+    html_urls = {_clean_url(u) for u in parser.links}
+    for m in re.finditer(r'https?://[^\s<>()"\'`]+', html_text):
+        html_urls.add(_clean_url(m.group(0)))
+    missing_urls = sorted(u for u in md_urls if u not in html_urls)
+    if missing_urls:
+        raise ValueError(f'URLs present in article.md are missing from body.html: {missing_urls}')
+
+    md_len = _plain_markdown_length(md_body)
+    html_len = _plain_html_length(parser)
+    longer = max(md_len, html_len)
+    if longer >= 20:
+        ratio = min(md_len, html_len) / longer
+        if ratio < 0.70:
+            raise ValueError(
+                f'Body length mismatch between article.md ({md_len} chars) and body.html ({html_len} chars, ratio={ratio:.2f}). '
+                'Regenerate body.html from article.md or pass --skip-consistency-check if intentional.'
+            )
+    return {
+        'checked': True,
+        'markdown_images': len(md_img_set),
+        'html_images': len(html_img_set),
+        'markdown_urls': len(md_urls),
+        'html_urls': len(html_urls),
+        'markdown_chars': md_len,
+        'html_chars': html_len,
+    }
+
+
+def package(source, cover, output, skip_consistency_check=False):
     source, output = Path(source).resolve(), Path(output).resolve()
     if output.exists() or output.is_relative_to(source) or source.is_relative_to(output):
         raise ValueError('Use a new output directory outside the source tree.')
     if any(file.is_symlink() for file in source.rglob('*')):
         raise ValueError('Source cannot contain symlinks.')
     markdown = (source/'article.md').read_text(encoding='utf-8')
-    first = markdown.splitlines()[0] if markdown else ''
+    lines = markdown.splitlines()
+    first = lines[0] if lines else ''
     if not first.startswith('# ') or not first[2:].strip():
         raise ValueError('article.md must begin with an H1 title.')
     title = first[2:].strip()
-    if not '\n'.join(markdown.splitlines()[1:]).strip():
+    md_body = '\n'.join(lines[1:])
+    if not md_body.strip():
         raise ValueError('Markdown body is empty.')
-    for name in re.findall(r'!\[[^\]]*\]\(<?([^\s)>]+)>?(?:\s+"[^"]*")?\)', markdown):
-        local_image(source, name)
+    md_images = []
+    for name in re.findall(r'!\[[^\]]*\]\(<?([^\s)>]+)>?(?:\s+"[^"]*")?\)', md_body):
+        file = local_image(source, name)
+        md_images.append(file.relative_to(source).as_posix())
     fragment = (source/'body.html').read_text(encoding='utf-8')
     if not fragment.strip():
         raise ValueError('HTML body is empty.')
     parser = Fragment(source)
     parser.feed(fragment)
     parser.close()
+    if skip_consistency_check:
+        consistency = {'checked': False}
+    else:
+        consistency = verify_consistency(md_body, md_images, parser)
     cover_file = local_image(source, cover)
     # Validate everything before creating the final output.
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +201,8 @@ def package(source, cover, output):
                 if file.is_file():
                     archive.write(file, 'source/'+file.relative_to(portable).as_posix())
         manifest = {'title': title, 'body_images': parser.images,
-                    'scope': 'Local packaging only; content parity and platform persistence require separate checks.',
+                    'consistency_check': consistency,
+                    'scope': 'Local packaging only; full semantic parity and platform persistence require separate checks.',
                     'sha256': {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                                for p in sorted(stage.rglob('*')) if p.is_file()}}
         (stage/'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
@@ -132,10 +215,14 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--cover', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--skip-consistency-check', action='store_true',
+                        help='Skip lightweight Markdown/HTML image, URL, and length parity checks.')
     args = parser.parse_args()
     try:
-        result = package(args.source, args.cover, args.output)
-        print(json.dumps({'output': str(args.output.resolve()), 'title': result['title']}, ensure_ascii=False))
+        result = package(args.source, args.cover, args.output,
+                         skip_consistency_check=args.skip_consistency_check)
+        print(json.dumps({'output': str(args.output.resolve()), 'title': result['title'],
+                          'consistency_check': result['consistency_check']}, ensure_ascii=False))
     except (ValueError, OSError) as exc:
         parser.exit(1, str(exc)+'\n')
 

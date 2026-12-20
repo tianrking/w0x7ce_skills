@@ -223,6 +223,17 @@ export async function getPageSession(cdp: CdpConnection, urlPattern: string): Pr
   return { cdp, sessionId, targetId: pageTarget.targetId };
 }
 
+export async function waitForNewTab(cdp: CdpConnection, initialIds: Set<string>, urlPattern: string, timeoutMs = 30_000): Promise<string> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const targets = await cdp.send<{ targetInfos: Array<{ targetId: string; url: string; type: string }> }>('Target.getTargets');
+    const newTab = targets.targetInfos.find(t => t.type === 'page' && !initialIds.has(t.targetId) && t.url.includes(urlPattern));
+    if (newTab) return newTab.targetId;
+    await sleep(500);
+  }
+  throw new Error(`New tab not found: ${urlPattern}`);
+}
+
 export async function clickElement(session: ChromeSession, selector: string): Promise<void> {
   const posResult = await session.cdp.send<{ result: { value: string } }>('Runtime.evaluate', {
     expression: `

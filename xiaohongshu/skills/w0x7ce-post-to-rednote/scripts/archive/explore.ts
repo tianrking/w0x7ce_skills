@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { launchChrome, getPageSession, evaluate, sleep, type ChromeSession } from './cdp.ts';
+import { launchChrome, getPageSession, evaluate, sleep, type ChromeSession } from '../cdp.ts';
 
 const REDNOTE_URL = 'https://creator.xiaohongshu.com/';
 

@@ -118,7 +118,7 @@ async function withPlaywright<T>(
     process.exit(1);
   }
 
-  console.log(`📂 加载登录状态: {STATE_FILE}`);
+  console.log(`📂 加载登录状态: ${STATE_FILE}`);
   const context = await browser.newContext({
     storageState: STATE_FILE,
     viewport: { width: 1920, height: 1080 },
@@ -144,7 +144,7 @@ async function takeScreenshot(page: import("playwright-core").Page, name: string
   const filename = path.join(SCREENSHOT_DIR, `${name}_${timestamp}.png`);
 
   await page.screenshot({ path: filename, fullPage: true });
-  console.log(`📸 截图: {filename}`);
+  console.log(`📸 截图: ${filename}`);
 
   return filename;
 }
@@ -190,16 +190,16 @@ async function findAnySelector(page: import("playwright-core").Page, selectors: 
 
 // 上传图片
 async function uploadImages(page: import("playwright-core").Page, images: string[]): Promise<void> {
-  console.log(`📷 上传 {images.length} 张图片...`);
+  console.log(`📷 上传 ${images.length} 张图片...`);
 
   for (let i = 0; i < images.length; i++) {
     const imagePath = images[i]!;
     if (!existsSync(imagePath)) {
-      console.warn(`⚠️  图片不存在: {imagePath}`);
+      console.warn(`⚠️  图片不存在: ${imagePath}`);
       continue;
     }
 
-    console.log(`   [{i + 1}/{images.length}] {path.basename(imagePath)}`);
+    console.log(`   [${i + 1}/${images.length}] ${path.basename(imagePath)}`);
 
     // 使用 setInputFiles 上传
     const fileInput = await page.querySelector("input[type='file']");
@@ -223,13 +223,13 @@ async function publishNote(
   submit: boolean
 ): Promise<boolean> {
   console.log("\n📝 开始发布笔记...");
-  console.log(`📌 标题: {title}`);
-  console.log(`✍️  内容: {content.substring(0, 100)}{content.length > 100 ? "..." : ""}`);
-  console.log(`📷 图片: {images.length} 张`);
-  console.log(`🚢 模式: {submit ? "发布" : "预览"}`);
+  console.log(`📌 标题: ${title}`);
+  console.log(`✍️  内容: ${content.substring(0, 100)}${content.length > 100 ? "..." : ""}`);
+  console.log(`📷 图片: ${images.length} 张`);
+  console.log(`🚢 模式: ${submit ? "发布" : "预览"}`);
 
   // 直接访问创作者平台发布页面
-  console.log(`\n🌐 打开发布页面: {PUBLISH_URL}`);
+  console.log(`\n🌐 打开发布页面: ${PUBLISH_URL}`);
   await page.goto(PUBLISH_URL, { waitUntil: "networkidle" });
   await page.waitForTimeout(3000);
 
@@ -286,7 +286,7 @@ async function publishNote(
       await page.waitForTimeout(5000);
 
       const finalUrl = page.url();
-      console.log(`📄 当前页面: {finalUrl}`);
+      console.log(`📄 当前页面: ${finalUrl}`);
 
       if (finalUrl.includes("success") || !finalUrl.includes("publish")) {
         console.log("\n✅ 发布成功！");
@@ -348,7 +348,7 @@ async function main() {
   // 从目录加载图片
   if (imagesDir) {
     if (!existsSync(imagesDir)) {
-      console.error(`❌ 错误: 图片目录不存在: {imagesDir}`);
+      console.error(`❌ 错误: 图片目录不存在: ${imagesDir}`);
       process.exit(1);
     }
     const files = readdirSync(imagesDir);
@@ -381,7 +381,7 @@ async function main() {
 
     console.log("\n✅ 完成！");
   } catch (error) {
-    console.error(`\n❌ 错误: {error instanceof Error ? error.message : String(error)}`);
+    console.error(`\n❌ 错误: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
 }

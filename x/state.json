@@ -1,9 +1,8 @@
 {
-  "status": "draft",
-  "rules_sha256": null,
-  "confirmation": null,
-  "origin": "Imported existing repository workflows at 687db0e; structural migration is not human confirmation of these rules.",
-  "legacy_skills": [
-    "w0x7ce-post-to-x"
-  ]
+  "status": "approved",
+  "rules_sha256": "7c91afd5c7cebb85da38215f76ec0aeb06c497f9329662ba009f60d2144111bc",
+  "confirmation": {
+    "evidence": "使用者於 2026-12-20 審閱六項優化清單後明確指示「徹底優化 全部的做好」，確認當前版本 rules.md 用於本機與離線校驗及公開同步（不代表已完成真實帳號線上發布實測）。",
+    "recorded_at": "2026-12-20T14:50:07.812056+00:00"
+  }
 }

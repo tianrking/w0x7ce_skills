@@ -1,30 +1,54 @@
 ---
 name: w0x7ce-post-to-x
-description: "X 文字、圖片、影片與長文的既有發布流程；使用前先檢查平台規範確認狀態。"
+description: "透過本機 Chrome CDP 發布 X 文字、圖片、影片與長文；支援獨立複製使用或搭配完整 SOP 倉庫執行規範檢查。"
 ---
 
 # X 文字、圖片、影片與長文
 
-這是原有 Skill 的結構遷移，腳本保留在本目錄；不是新增並已驗證的平台發布能力。
+## 使用模式
 
-## 先確認規範版本
+- **完整 SOP 倉庫內**：以此檔案目錄為 `SKILL_DIR`，專案根目錄為 `SKILL_DIR/../../..`。先閱讀根目錄 `rules.md`、`shared-rules.md` 及 `SKILL_DIR/../../rules.md`，執行 `python scripts/sop.py check-skill x w0x7ce-post-to-x` 確認狀態與指紋。
+- **獨立使用（只複製本 Skill 目錄）**：本目錄腳本完全自包含，可直接按下方前置條件與命令執行；仍須遵守「預覽與發布分開、明確授權才加 `--submit`」原則。
 
-以此檔案目錄為 `SKILL_DIR`。在本專案來源中，根目錄是 `SKILL_DIR/../../..`，平台規範是 `SKILL_DIR/../../rules.md`。
+## 前置依賴
 
-先讀根目錄 `rules.md`、`shared-rules.md` 及平台 `rules.md`。執行根目錄的 `python scripts/sop.py check-skill x w0x7ce-post-to-x`。
+- [Bun](https://bun.sh)（可透過 `npx -y bun` 呼叫）
+- 本機 Chrome / Chromium（登入態儲存在獨立 Profile 目錄，不寫入 Git）
 
-目前遷移的 rules 為待確認草案；檢查失敗時展示規範及原因，停止此 Skill 的平台操作。不要自行記錄使用者已確認。人確認後，驗證原有流程、記錄規範與完整資源指紋，再以 finish 提交及同步。
+## 常用命令（相對 `SKILL_DIR`）
 
-## 執行原有流程
+**1. 一般貼文 / 圖文（最多 4 張圖，預設僅預覽）：**
 
-確認及版本檢查通過後，先核對本次內容、帳號、圖片和動作授權。預覽與發布分開；沒有明確的發布或文件建立授權，不進行外部寫入。
+```bash
+npx -y bun scripts/x-browser.ts "貼文內容" --image ./photo.png
+# 明確獲准發布後再加 --submit
+npx -y bun scripts/x-browser.ts "貼文內容" --image ./a.png --image ./b.png --submit
+```
 
-腳本以 `SKILL_DIR/scripts/` 為基準，主要入口是 `x-browser.ts`。先閱讀腳本 `--help` 及必要參考；不要把歷史指南描述但程式未實作的參數當成可用功能。
+**2. 影片貼文（mp4/mov/webm，預設僅預覽）：**
 
-使用者要求預覽時，說清楚它是否仍會在平台建立草稿或雲端文件。執行結果須區分本機填入、平台保存及公開發布；未做帳號端驗證時如實說明。
+```bash
+npx -y bun scripts/x-video.ts --video ./clip.mp4 "配文"
+npx -y bun scripts/x-video.ts --video ./clip.mp4 "配文" --submit
+```
+
+**3. 長文（Markdown，預設僅草稿）：**
+
+```bash
+npx -y bun scripts/x-article.ts article.md
+npx -y bun scripts/x-article.ts article.md --title "自訂標題" --cover ./cover.jpg --submit
+```
+
+通用選項：`--profile <dir>` 指定 Chrome Profile 目錄；`--help` 查看完整說明。
+
+## 安全與驗收邊界
+
+- 先核對目標帳號、內容、媒體順序與當次授權；沒有明確發布授權不加 `--submit`。
+- 執行結果須區分「本機填入」「平台草稿保存」「公開發布」；未在真實帳號驗證時如實說明。
+- 平台額度、長文資格與頁面 UI 可能變動，使用時需現場核對。
 
 ## 延伸與參考
 
-原有指南保留於 `references/legacy-guide.md`，只作背景。原有額外 references 與腳本仍保留。平台額度、帳號能力及 UI 可能變動，使用時另行核對。
-
-延用原有 EXTEND.md 查找方式：先看工作專案的 `.w0x7ce-skills/w0x7ce-post-to-x/EXTEND.md`，再看使用者主目錄同路徑。擴充可補充任務細節，不自行覆寫人的規範確認或擴大發布授權。
+- 進階說明見 `references/regular-posts.md`、`references/articles.md` 與歷史指南 `references/legacy-guide.md`。
+- 擴充設定查找順序：工作專案 `.w0x7ce-skills/w0x7ce-post-to-x/EXTEND.md` → `~/.w0x7ce-skills/w0x7ce-post-to-x/EXTEND.md`。
+- `scripts/copy-to-clipboard.ts` 與倉庫真源 `shared/scripts/copy-to-clipboard.ts` 保持同步，修改共用工具後請執行 `python scripts/sync_shared_scripts.py --apply`。

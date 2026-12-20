@@ -276,8 +276,8 @@ def login_with_cookies(use_file=False):
             print("✅ 现在可以使用发布脚本了！")
             print("="*60)
             print("\n发布命令:")
-            print("npx -y bun w0x7ce_skills/skills/w0x7ce-xhs-browserless/scripts/publish.ts \\")
-            print('  publish "标题" "内容"')
+            print("npx -y bun xiaohongshu/skills/w0x7ce-xhs-browserless/scripts/publish.ts \\")
+            print('  --title "标题" --content "内容" --image photo.png')
             print("="*60)
             return True
         else:

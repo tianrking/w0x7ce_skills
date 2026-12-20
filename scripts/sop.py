@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RESERVED = {'skills', 'scripts', 'tests', 'exports', 'tmp', 'docs'}
+RESERVED = {'skills', 'scripts', 'tests', 'exports', 'tmp', 'docs', 'shared'}
 
 
 def digest(path):

@@ -6,21 +6,21 @@
 
 | 任務 | 直接入口 | 狀態 |
 |---|---|---|
-| 微信公眾號文章、封面、HTML 與來源包 | [Skill](../wechat-official-account/skills/w0x7ce-wechat-official-account/SKILL.md) | 已確認、有本地交付驗證 |
+| 微信公眾號文章、封面、HTML 與來源包 | [Skill](../wechat-official-account/skills/w0x7ce-wechat-official-account/SKILL.md) | 已確認、含輕量一致性校驗與本地交付驗證 |
 | VPS 初始化 | [Skill](../vps/skills/vps-initialize/SKILL.md) | 已確認、主機操作按當次授權 |
-| X 貼文與長文 | [Skill](../x/skills/w0x7ce-post-to-x/SKILL.md) | rules 待確認 |
-| LinkedIn 貼文 | [Skill](../linkedin/skills/w0x7ce-post-to-linkedin/SKILL.md) | rules 待確認 |
-| 小紅書圖文 | [本地 Skill](../xiaohongshu/skills/w0x7ce-post-to-rednote/SKILL.md)、[Browserless Skill](../xiaohongshu/skills/w0x7ce-xhs-browserless/SKILL.md) | rules 待確認 |
-| 騰訊文字文件 | [Skill](../tencent-docs/skills/w0x7ce-post-to-tencent-docs/SKILL.md) | rules 待確認 |
+| X 貼文與長文 | [Skill](../x/skills/w0x7ce-post-to-x/SKILL.md) | 已確認（離線校驗；線上發布需當次授權實測） |
+| LinkedIn 貼文 | [Skill](../linkedin/skills/w0x7ce-post-to-linkedin/SKILL.md) | 已確認（離線校驗；線上發布需當次授權實測） |
+| 小紅書圖文 | **主推**：[本地 Chrome Skill](../xiaohongshu/skills/w0x7ce-post-to-rednote/SKILL.md)；**備選**：[Browserless Skill](../xiaohongshu/skills/w0x7ce-xhs-browserless/SKILL.md)（主 `publish.ts`／備 `xhs_publish.py`） | 已確認（離線校驗；線上發布需當次授權實測） |
+| 騰訊文字文件 | [Skill](../tencent-docs/skills/w0x7ce-post-to-tencent-docs/SKILL.md) | 已確認（離線校驗；注意不傳 `--submit` 仍會建立雲端文件） |
 | 整理規範、完善 Skill、提交與同步 | [維護 Skill](../skills/personal-sop-maintainer/SKILL.md) | 根維護入口 |
 
-按 Skill 指引閱讀所屬領域 rules，執行 `python scripts/sop.py check-skill DOMAIN NAME` 後使用。待確認平台先展示 rules，不自行批准或繞過檢查。原有 guides 是歷史材料，不代表目前介面與功能已實測。
+按 Skill 指引閱讀所屬領域 rules，執行 `python scripts/sop.py check-skill DOMAIN NAME` 後使用。若外部使用者僅複製單一 Skill 目錄獨立使用，也可直接參照各 `SKILL.md` 的「獨立使用」與最小命令。共用輔助腳本（`cdp.ts`、`copy-to-clipboard.ts`）以 `shared/scripts/` 為唯一真源，修改後執行 `python scripts/sync_shared_scripts.py --apply` 同步到各獨立 Skill。
 
-## 直接使用或安裝
+## 直接使用、獨立複製或全域安裝
 
-直接使用：從完整 checkout 閱讀來源 Skill 並通過檢查即可，不必改全域設定。單獨複製 SKILL.md 會缺少規範與相對資源。
-
-全域使用：按 [README](../README.md) 執行 install 預覽、install --apply、sync --apply。install 安裝根入口及登記目標，sync 才安裝有效子入口；子入口仍指向來源，請長期保留 checkout。乾淨 clone 未登記目標時，sync 不會自行安裝。
+- **獨立複製單一 Skill**：各發布類 Skill 已自包含（含自身依賴的 `cdp.ts` / `copy-to-clipboard.ts` 副本），可直接複製單個 `skills/<name>/` 目錄到 Codex／Claude Code／Cursor 等工具中使用。
+- **完整 checkout 直接使用**：閱讀來源 Skill 並通過 `sop.py check-skill` 檢查即可，不必改全域設定。
+- **全域安裝與同步**：按 [README](../README.md) 執行 install 預覽、install --apply、sync --apply。install 安裝根入口及登記目標，sync 會同步全部已確認且指紋有效的子入口；子入口仍指向來源，請長期保留 checkout。
 
 Codex／Claude Code 的發現依各自宿主設定；其他 Agent 可以由使用者明確指示閱讀本入口，不能保證只給 Git 就自動載入。既有會話可能需要重新讀取或重開。
 

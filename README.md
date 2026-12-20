@@ -36,16 +36,18 @@ w0x7ce_skills/
 
 ## 目前狀態
 
-| 平台 | 原有流程 | 規範狀態 |
+| 平台 | Skill 入口 | 規範狀態 |
 |---|---|---|
-| X | w0x7ce-post-to-x | 匯入待確認 |
-| LinkedIn | w0x7ce-post-to-linkedin | 匯入待確認 |
-| 小紅書 | w0x7ce-post-to-rednote、w0x7ce-xhs-browserless | 匯入待確認 |
-| 騰訊文件 | w0x7ce-post-to-tencent-docs | 匯入待確認 |
-| 微信公眾號 | w0x7ce-wechat-official-account：寫作、封面、複製頁與來源包 | 按已展示規範建立；離線驗證見領域記錄 |
-| VPS | vps-initialize：初始化及網路工具僅預裝 | 沿用已確認版本與資源記錄 |
+| X | `w0x7ce-post-to-x` | 已確認（離線校驗；線上發布另依當次授權） |
+| LinkedIn | `w0x7ce-post-to-linkedin` | 已確認（離線校驗；線上發布另依當次授權） |
+| 小紅書 | **主推**：`w0x7ce-post-to-rednote`（本機 Chrome）；**備選**：`w0x7ce-xhs-browserless`（主 `publish.ts`／備 `xhs_publish.py`） | 已確認（離線校驗；線上發布另依當次授權） |
+| 騰訊文件 | `w0x7ce-post-to-tencent-docs` | 已確認（離線校驗；不傳 `--submit` 仍可能建立雲端文件） |
+| 微信公眾號 | `w0x7ce-wechat-official-account`：寫作、封面、複製頁、來源包與輕量一致性校驗 | 已確認；離線驗證見領域記錄 |
+| VPS | `vps-initialize`：初始化及網路工具僅預裝 | 已確認；沿用既有資源記錄 |
 
-結構遷移與 Git 提交不代表規範獲批，也不代表已重新登入或驗證發布。初次 install 建立根維護入口，後續 sync 會發布已確認且版本有效的子 Skill，目前包括 VPS 與微信公眾號；其他發布平台子 Skill 須先確認。
+結構檢查與離線測試通過不代表已重新登入社交平台或驗證線上發布。所有發布類 Skill 均已自包含（可直接單獨複製某個 `skills/<name>/` 目錄給其他 Agent 使用），亦可透過 `install.py` + `sync.py` 統一同步。
+
+共用輔助腳本（`cdp.ts`、`copy-to-clipboard.ts`）以 `shared/scripts/` 為唯一真源，修改後執行 `python scripts/sync_shared_scripts.py --apply` 同步到各獨立 Skill；`python scripts/check.py` 會自動檢查一致性。
 
 ## 安裝到 Codex
 
@@ -61,7 +63,7 @@ python scripts/sync.py --apply
 
 第一條 install 只預覽，第二條執行。入口放入 `~/.agents/skills/personal-sop-maintainer/`，短閱讀指令加入 `~/.codex/AGENTS.md`（跟隨 CODEX_HOME），保留既有內容。省略 `--with-guidance` 可只安裝 Skill。
 
-install 登記目標並安裝根維護入口；接著執行 sync 才安裝已確認且資源有效的子 Skill。現有目標若屬另一份來源，使用明確的來源遷移參數，不覆蓋同名目錄。此倉庫有待確認平台，sync 回報它們被 blocked 是預期狀態。
+install 登記目標並安裝根維護入口；接著執行 sync 即可安裝全部已確認且資源有效的子 Skill。現有目標若屬另一份來源，使用明確的來源遷移參數，不覆蓋同名目錄。若你日後修改了某個平台的 `rules.md`，需先重新執行 `python scripts/sop.py approve <domain> --evidence "..."` 與 `record-skill` 更新指紋。
 
 以 `$personal-sop-maintainer` 明確呼叫。自動選用取決於宿主與描述匹配；既有對話可能需要重新讀取或重開，這不是背景監控服務。
 

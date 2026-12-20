@@ -65,6 +65,44 @@ class WechatDeliveryTests(unittest.TestCase):
                 packager.package(source, 'images/cover.png', output)
             self.assertEqual((output/'keep.txt').read_text(), 'keep')
 
+    def test_consistency_checks_catch_missing_image_url_and_length_drift(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.prepare(root)
+            # Missing image in body.html
+            (source/'body.html').write_text('<p>完整正文。</p>', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'Image mismatch'):
+                packager.package(source, 'images/cover.png', root/'out-img')
+            # Skip flag allows intentional override
+            manifest = packager.package(source, 'images/cover.png', root/'out-skip', skip_consistency_check=True)
+            self.assertFalse(manifest['consistency_check']['checked'])
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.prepare(root)
+            (source/'article.md').write_text(
+                '# 測試題目\n\n參考來源 https://example.com/ref 說明。\n\n![圖說](images/cover.png)\n',
+                encoding='utf-8',
+            )
+            (source/'body.html').write_text(
+                '<p>參考來源說明。</p><figure><img src="images/cover.png"><figcaption>圖說</figcaption></figure>',
+                encoding='utf-8',
+            )
+            with self.assertRaisesRegex(ValueError, 'missing from body.html'):
+                packager.package(source, 'images/cover.png', root/'out-url')
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.prepare(root)
+            long_md = '# 測試題目\n\n' + ('這是一段完整的測試文章內容用來確認長度一致性檢查是否正常工作。' * 2) + '\n\n![圖說](images/cover.png)\n'
+            (source/'article.md').write_text(long_md, encoding='utf-8')
+            (source/'body.html').write_text(
+                '<p>太短了。</p><figure><img src="images/cover.png"><figcaption>圖說</figcaption></figure>',
+                encoding='utf-8',
+            )
+            with self.assertRaisesRegex(ValueError, 'Body length mismatch'):
+                packager.package(source, 'images/cover.png', root/'out-len')
+
 
 if __name__ == '__main__':
     unittest.main()

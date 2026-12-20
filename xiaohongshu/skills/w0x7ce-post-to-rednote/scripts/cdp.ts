@@ -31,7 +31,7 @@ export async function getFreePort(): Promise<number> {
 }
 
 export function findChromeExecutable(): string | undefined {
-  const override = process.env.WECHAT_BROWSER_CHROME_PATH?.trim();
+  const override = process.env.REDNOTE_BROWSER_CHROME_PATH?.trim();
   if (override && fs.existsSync(override)) return override;
 
   const candidates: string[] = [];
@@ -40,17 +40,28 @@ export function findChromeExecutable(): string | undefined {
       candidates.push(
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
         '/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary',
+        '/Applications/Google Chrome Beta.app/Contents/MacOS/Google Chrome Beta',
         '/Applications/Chromium.app/Contents/MacOS/Chromium',
+        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
       );
       break;
     case 'win32':
       candidates.push(
         'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
         'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+        'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
       );
       break;
     default:
-      candidates.push('/usr/bin/google-chrome', '/usr/bin/chromium');
+      candidates.push(
+        '/usr/bin/google-chrome',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/chromium',
+        '/usr/bin/chromium-browser',
+        '/snap/bin/chromium',
+        '/usr/bin/microsoft-edge',
+      );
       break;
   }
 
@@ -62,7 +73,7 @@ export function findChromeExecutable(): string | undefined {
 
 export function getDefaultProfileDir(): string {
   const base = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
-  return path.join(base, 'wechat-browser-profile');
+  return path.join(base, 'rednote-browser-profile');
 }
 
 async function fetchJson<T = unknown>(url: string): Promise<T> {
@@ -173,7 +184,7 @@ export interface ChromeSession {
 
 export async function launchChrome(url: string, profileDir?: string): Promise<{ cdp: CdpConnection; chrome: ReturnType<typeof spawn> }> {
   const chromePath = findChromeExecutable();
-  if (!chromePath) throw new Error('Chrome not found. Set WECHAT_BROWSER_CHROME_PATH env var.');
+  if (!chromePath) throw new Error('Chrome not found. Set REDNOTE_BROWSER_CHROME_PATH env var.');
 
   const profile = profileDir ?? getDefaultProfileDir();
   await mkdir(profile, { recursive: true });
@@ -248,7 +259,7 @@ export async function clickElement(session: ChromeSession, selector: string): Pr
 export async function typeText(session: ChromeSession, text: string): Promise<void> {
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    if (lines[i].length > 0) {
+    if (lines[i]!.length > 0) {
       await session.cdp.send('Input.insertText', { text: lines[i] }, { sessionId: session.sessionId });
     }
     if (i < lines.length - 1) {

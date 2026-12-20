@@ -27,7 +27,7 @@ description: "撰寫或修訂微信公眾號完整文章，完成來源查證、
 
 從同一版本 Markdown 產生 `body.html` 正文片段：可使用工作環境已提供的 Markdown 轉換工具，或按全文直接製作 HTML。不要臨時下載不明轉換腳本。片段不包含題目 H1、工具列、操作提示或頁面腳本；微信正文樣式使用內嵌 style。保留完整可見引用網址，圖說、配圖與正文內容不丟失。
 
-讀 [references/delivery.md](references/delivery.md)，使用 `scripts/package_article.py` 將已核對的正文片段與 Markdown、圖片封面打包。此工具負責資產內嵌、複製頁與 ZIP，**不負責 Markdown 轉換或證明兩份正文語意相同**；生成片段後必須比對全文，修訂 Markdown 後重新生成片段再打包。
+讀 [references/delivery.md](references/delivery.md)，使用 `scripts/package_article.py` 將已核對的正文片段與 Markdown、圖片封面打包。此工具負責資產內嵌、複製頁、ZIP 與**輕量一致性校驗**（比對圖片集合、外鏈 URL 與正文長度比例，若屬刻意差異可加 `--skip-consistency-check`）；它仍**不負責 Markdown 轉換或證明兩份正文完全語意相同**，生成片段後必須比對全文，修訂 Markdown 後重新生成片段再打包。
 
 ## 驗收與交付
 

@@ -1,6 +1,6 @@
-# 小紅書內容編輯與發布規範草案
+# 小紅書內容編輯與發布規範
 
-本文件待確認，共同品質引用根目錄 shared-rules.md；內容標準不因本地或遠端瀏覽器而改變。
+共同品質引用根目錄 shared-rules.md；內容標準不因本地或遠端瀏覽器而改變。本規範已確認用於本機與離線校驗，真實帳號線上發布仍須依當次授權執行並現場核對。
 
 ## 內容與結構
 
@@ -34,6 +34,9 @@
 
 本地 Chrome 與 Browserless 各按環境管理會話，不意外切換端點或帳號。遠端端點由環境配置，Token、Cookie、瀏覽器狀態與私人截圖不寫入規範或 Git，錯誤輸出避免洩漏憑證。
 
-## 確認後的 Skill 工作
+## Skill 入口與主備定位
 
-現有材料為 w0x7ce-post-to-rednote 與 w0x7ce-xhs-browserless。確認後共用內容規範，各自驗證環境、上傳、填寫與保存。未測試的真實帳號發布、影片等能力如實列出，不以離線檢查代替。
+- **主推入口**：`w0x7ce-post-to-rednote`（本機 Chrome CDP，`scripts/rednote-browser.ts`；探索腳本已歸檔至 `scripts/archive/`）。
+- **備選入口**：`w0x7ce-xhs-browserless`（無本機瀏覽器／遠端 Browserless 環境使用；主腳本為 `scripts/publish.ts`，單圖備用腳本為 `scripts/xhs_publish.py`）。
+
+兩者共用本內容規範；未測試的真實帳號發布、影片等能力如實列出，不以離線檢查代替。

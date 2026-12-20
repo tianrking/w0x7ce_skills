@@ -43,6 +43,13 @@ def validate(root):
         for file in entry.parent.rglob('*.py'):
             if '__pycache__' not in file.parts:
                 ast.parse(file.read_text(encoding='utf-8'), filename=str(file))
+    if (root/'shared/scripts').is_dir():
+        import importlib.util
+        sync_file = Path(__file__).resolve().parent / 'sync_shared_scripts.py'
+        spec = importlib.util.spec_from_file_location('sync_shared_scripts', sync_file)
+        sync_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sync_mod)
+        sync_mod.check(root)
     print('Structural checks passed for', len(entries), 'skill(s).')
 
 

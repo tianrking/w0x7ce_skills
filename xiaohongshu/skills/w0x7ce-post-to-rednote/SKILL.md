@@ -1,30 +1,44 @@
 ---
 name: w0x7ce-post-to-rednote
-description: "小紅書本機 Chrome 圖文的既有發布流程；使用前先檢查平台規範確認狀態。"
+description: "小紅書圖文筆記主推入口（本機 Chrome CDP）；支援獨立複製使用或搭配完整 SOP 倉庫執行規範檢查。"
 ---
 
-# 小紅書本機 Chrome 圖文
+# 小紅書圖文發布（主推：本機 Chrome CDP）
 
-這是原有 Skill 的結構遷移，腳本保留在本目錄；不是新增並已驗證的平台發布能力。
+> **入口定位**：本 Skill 為小紅書圖文的**主推入口**（登入態留在你本機，不依賴遠端瀏覽器服務）。僅在無本機瀏覽器／CI 環境時才改用備選 Skill `w0x7ce-xhs-browserless`。
 
-## 先確認規範版本
+## 使用模式
 
-以此檔案目錄為 `SKILL_DIR`。在本專案來源中，根目錄是 `SKILL_DIR/../../..`，平台規範是 `SKILL_DIR/../../rules.md`。
+- **完整 SOP 倉庫內**：以此檔案目錄為 `SKILL_DIR`，專案根目錄為 `SKILL_DIR/../../..`。先閱讀根目錄 `rules.md`、`shared-rules.md` 及 `SKILL_DIR/../../rules.md`，執行 `python scripts/sop.py check-skill xiaohongshu w0x7ce-post-to-rednote` 確認狀態與指紋。
+- **獨立使用（只複製本 Skill 目錄）**：本目錄腳本完全自包含，可直接按下方前置條件與命令執行；仍須遵守「預覽與發布分開、明確授權才加 `--submit`」原則。
 
-先讀根目錄 `rules.md`、`shared-rules.md` 及平台 `rules.md`。執行根目錄的 `python scripts/sop.py check-skill xiaohongshu w0x7ce-post-to-rednote`。
+## 前置依賴
 
-目前遷移的 rules 為待確認草案；檢查失敗時展示規範及原因，停止此 Skill 的平台操作。不要自行記錄使用者已確認。人確認後，驗證原有流程、記錄規範與完整資源指紋，再以 finish 提交及同步。
+- [Bun](https://bun.sh)（可透過 `npx -y bun` 呼叫）
+- 本機 Chrome / Chromium / Edge（可透過 `REDNOTE_BROWSER_CHROME_PATH` 指定執行檔路徑）
+- 預設登入 Profile：`~/.local/share/rednote-browser-profile`（或以 `--profile <dir>` 指定）
 
-## 執行原有流程
+## 常用命令（相對 `SKILL_DIR`）
 
-確認及版本檢查通過後，先核對本次內容、帳號、圖片和動作授權。預覽與發布分開；沒有明確的發布或文件建立授權，不進行外部寫入。
+```bash
+# 單圖或多圖預覽（預設不發布）
+npx -y bun scripts/rednote-browser.ts --title "標題" --content "內容" --image ./photo.png
+npx -y bun scripts/rednote-browser.ts --title "標題" --content "內容" --image ./1.png --image ./2.png
 
-腳本以 `SKILL_DIR/scripts/` 為基準，主要入口是 `rednote-browser.ts`。先閱讀腳本 `--help` 及必要參考；不要把歷史指南描述但程式未實作的參數當成可用功能。
+# 從 Markdown 與圖片資料夾讀取，並明確授權發布
+npx -y bun scripts/rednote-browser.ts --markdown article.md --images ./photos/ --submit
+```
 
-使用者要求預覽時，說清楚它是否仍會在平台建立草稿或雲端文件。執行結果須區分本機填入、平台保存及公開發布；未做帳號端驗證時如實說明。
+可選參數：`--topic <text>`（話題）、`--profile <dir>`、`--help`。
+
+## 安全與驗收邊界
+
+- 發布前核對帳號、標題、正文、圖片順序（1-9 張）與當次授權；沒有明確發布授權不加 `--submit`。
+- 執行結果須區分「本機填入」「草稿保存」「公開發布」；未做真實帳號驗證時如實說明。
+- `scripts/archive/` 中的 `explore.ts`、`auto-explore.ts`、`deep-explore.ts` 僅為歷史 UI 探索除錯腳本，不參與日常發布。
 
 ## 延伸與參考
 
-原有指南保留於 `references/legacy-guide.md`，只作背景。原有額外 references 與腳本仍保留。平台額度、帳號能力及 UI 可能變動，使用時另行核對。
-
-延用原有 EXTEND.md 查找方式：先看工作專案的 `.w0x7ce-skills/w0x7ce-post-to-rednote/EXTEND.md`，再看使用者主目錄同路徑。擴充可補充任務細節，不自行覆寫人的規範確認或擴大發布授權。
+- 歷史背景見 `references/legacy-guide.md`。
+- 擴充設定查找順序：工作專案 `.w0x7ce-skills/w0x7ce-post-to-rednote/EXTEND.md` → `~/.w0x7ce-skills/w0x7ce-post-to-rednote/EXTEND.md`。
+- `scripts/cdp.ts` 與 `scripts/copy-to-clipboard.ts` 與倉庫真源 `shared/scripts/` 保持同步，修改共用工具後請執行 `python scripts/sync_shared_scripts.py --apply`。
